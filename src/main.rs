@@ -5,7 +5,8 @@ use clap::{Parser, Subcommand, ValueHint};
 
 use repeater::commands::{check, create, drill};
 use repeater::crud::DB;
-use repeater::{import, llm};
+use repeater::llm::client;
+use repeater::{import, llm, palette::Palette};
 
 #[derive(Parser, Debug)]
 #[command(
@@ -44,9 +45,12 @@ enum Command {
         /// Rephrase  card questions via the LLM helper before the session starts.
         #[arg(long = "rephrase", default_value_t = false)]
         rephrase_questions: bool,
-        /// Randomize the order of cards in the drill session
+        /// Randomize the order of cards in the drill session.
         #[arg(long, default_value_t = false)]
         shuffle: bool,
+        /// Goal retention FSRS should use, this is your target probability of recalling a card at review time.
+        #[arg(long, default_value_t = 0.9)]
+        retention: f32,
     },
     /// Re-index decks and show collection stats
     Check {
@@ -79,8 +83,8 @@ enum Command {
     /// Manage LLM helper settings
     Llm {
         /// Store a new API key in the local auth file
-        #[arg(long, value_name = "KEY", conflicts_with = "clear")]
-        set: Option<String>,
+        #[arg(long, conflicts_with = "clear")]
+        set: bool,
         /// Remove the stored API key from the local auth file
         #[arg(long, conflicts_with = "test")]
         clear: bool,
@@ -109,8 +113,9 @@ async fn run_cli() -> Result<()> {
             new_card_limit,
             rephrase_questions,
             shuffle,
+            retention,
         } => {
-            drill::run(&db, paths, card_limit, new_card_limit, rephrase_questions, shuffle).await?;
+            drill::run(&db, paths, card_limit, new_card_limit, rephrase_questions, shuffle, retention).await?;
         }
         Command::Check { paths, plain } => {
             let _ = check::run(&db, paths, plain).await?;
@@ -131,28 +136,42 @@ async fn run_cli() -> Result<()> {
     Ok(())
 }
 
-async fn handle_llm_command(set: Option<String>, clear: bool, test: bool) -> Result<()> {
+async fn handle_llm_command(set: bool, clear: bool, test: bool) -> Result<()> {
     let mut action_taken = false;
 
-    if let Some(key) = set {
-        llm::store_api_key(&key)?;
-        println!("Stored OpenAI API key in the local auth file.");
+    if set {
+        let user_prompt = "Enter your OpenAI API key:";
+        let _ = client::get_auth_and_store(user_prompt).await?;
+        println!(
+            "{}",
+            Palette::paint(
+                Palette::SUCCESS,
+                "Stored the LLM config in the local auth file."
+            )
+        );
         action_taken = true;
     }
 
     if clear {
-        let removed = llm::clear_api_key()?;
-        if removed {
-            println!("Removed the stored OpenAI API key.");
-        } else {
-            println!("No OpenAI API key found in the auth file.");
-        }
         action_taken = true;
+
+        match llm::clear_api_key()? {
+            true => println!(
+                "{}",
+                Palette::paint(Palette::SUCCESS, "Removed the stored LLM config.")
+            ),
+            false => println!("{}", Palette::dim("The stored LLM config did not exist.")),
+        }
     }
 
     if test {
         let source = llm::test_configured_api_key().await?;
-        println!("OpenAI API key from the {} is valid.", source.description());
+        println!(
+            "{} {} {}",
+            Palette::dim("LLM config from the"),
+            Palette::paint(Palette::INFO, source.description()),
+            Palette::paint(Palette::SUCCESS, "is valid.")
+        );
         action_taken = true;
     }
 

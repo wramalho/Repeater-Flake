@@ -8,11 +8,12 @@ Start a terminal drilling session for one or more files/directories (default: cu
 - `--new-card-limit <N>`: cap the number of unseen cards introduced.
 - `--rephrase`: rephrase basic questions via the LLM helper before the session starts.
 - `--shuffle`: randomize the order of cards in the session.
+- `--retention <FLOAT>`: target recall probability for FSRS scheduling (default: `0.9`, allowed range: `0.65`–`1.0`).
 
-Example: drill all the physics decks and a single chemistry deck, stopping after 20 cards.
+Example: drill all the physics decks and a single chemistry deck, stopping after 20 cards. This is just for extra practice, so let's lower the retention rate to `0.7`.
 
 ```sh
-repeater drill flashcards/science/physics/ flashcards/science/chemistry.md --card-limit 20
+repeater drill flashcards/science/physics/ flashcards/science/chemistry.md --card-limit 20 --retention .7
 ```
 
 Key bindings inside the drill UI:
@@ -62,10 +63,10 @@ repeater import ~/Downloads/my_collection.apkg cards/anki
 
 ### `repeater llm [--set|--clear|--test]`
 
-Manage the optional OpenAI helper that can auto-cloze missing brackets and rephrase questions before a drill.
+Manage the optional LLM helper that can auto-cloze missing brackets and rephrase questions before a drill.
 
-- `--set <KEY>`: write the key to the local keyring (`com.repeater/openai:default`).
-- `--test`: verify the configured key by calling OpenAI.
-- `--clear`: delete the stored key; use this when rotating credentials.
+- `--set`: configure provider, base URL, API key, and model (stored in the local auth file).
+- `--test`: verify the configured provider by listing models.
+- `--clear`: delete the stored config; use this when rotating credentials.
 
-Instead of `--set`, you can export `REPEATER_OPENAI_API_KEY` for one-off runs. Skip configuring this command entirely to keep the feature disabled.
+Instead of `--set`, you can export `OPENAI_API_KEY` for one-off runs. Skip configuring this command entirely to keep the feature disabled.

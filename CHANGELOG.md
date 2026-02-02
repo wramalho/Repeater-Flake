@@ -1,10 +1,9 @@
-## [0.1.1] - 2026-01-19
+## [0.1.6] - 2026-02-01
 
 ### 🐛 Bug Fixes
 
-- Make AI wording clearer (#74)
-- Launch drill with background process (#76)
+- Can't delete label in create anymore (#98)
 
-### 🚜 Refactor
+### 💼 Other
 
-- Switch to using auth.json to store keys (#77)
+- Low stability high difficulty cards getting stuck (#99)
